@@ -21,6 +21,26 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+            <!-- Hamburger menu -->
+            <Grid VerticalAlignment="Center" Margin="0,0,8,0">
+                <ToggleButton x:Name="MenuButton" Content="&#9776;" ToolTip="Menu"
+                              Style="{StaticResource HamburgerButton}"/>
+                <Popup PlacementTarget="{Binding ElementName=MenuButton}" Placement="Bottom"
+                       VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
+                       IsOpen="{Binding IsChecked, ElementName=MenuButton, Mode=TwoWay}">
+                    <Border Background="{StaticResource Panel}" CornerRadius="10"
+                            BorderBrush="{StaticResource PanelEdge}" BorderThickness="1"
+                            Padding="6" Margin="0,0,8,8" MinWidth="190">
+                        <StackPanel>
+                            <Button Content="FAQ" Style="{StaticResource MenuEntry}" Click="OpenFaq_Click"/>
+                            <Button Content="Set hotkeys…" Style="{StaticResource MenuEntry}" Click="OpenHotkeys_Click"/>
+                            <Separator Margin="6,4" Background="{StaticResource PanelEdge}"/>
+                            <Button Content="Open on GitHub" Style="{StaticResource MenuEntry}" Click="OpenGitHub_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
+
             <Image Source="pack://application:,,,/logo.png" Width="44" Height="44"
                    VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">

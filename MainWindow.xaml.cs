@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -15,6 +16,7 @@ namespace Aspectra
         private readonly ValorantConfigService _config = new();
         private readonly Settings _settings = SettingsService.Load();
         private (GpuVendor Vendor, string Name) _gpu;
+        private HotkeyService? _hotkeys;
 
         public MainWindow()
         {
@@ -32,6 +34,81 @@ namespace Aspectra
             RefreshCurrent();
             BuildResolutionButtons();
             UpdateStretchInfo();
+        }
+
+        // Global hotkeys need the window handle, which exists only once the HWND is up.
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            _hotkeys = new HotkeyService(this);
+            var failures = ReloadHotkeys();
+            if (failures.Count > 0)
+                SetStatus("Some saved hotkeys are in use by another app: " + string.Join(", ", failures));
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _hotkeys?.Dispose();
+            base.OnClosed(e);
+        }
+
+        // Clears and re-registers the saved bindings. Returns any that couldn't be
+        // registered (e.g. the combo is already owned by another app).
+        private List<string> ReloadHotkeys()
+        {
+            var failures = new List<string>();
+            if (_hotkeys == null) return failures;
+
+            _hotkeys.Clear();
+
+            if (_settings.ApplyStretchHotkey != null)
+            {
+                var hk = _settings.ApplyStretchHotkey.ToHotkey();
+                if (!_hotkeys.Register(hk, ApplyStretchAction)) failures.Add($"Apply ({hk.Display})");
+            }
+
+            if (_settings.RestoreNativeHotkey != null)
+            {
+                var hk = _settings.RestoreNativeHotkey.ToHotkey();
+                if (!_hotkeys.Register(hk, RestoreNativeAction)) failures.Add($"Restore ({hk.Display})");
+            }
+
+            return failures;
+        }
+
+        // ---- Hamburger menu ------------------------------------------------ //
+
+        private void OpenFaq_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+            new FaqWindow { Owner = this }.ShowDialog();
+        }
+
+        private void OpenGitHub_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+            try { App.OpenUrl(App.GitHubUrl); }
+            catch (Exception ex) { SetStatus($"Couldn't open the browser: {ex.Message}"); }
+        }
+
+        private void OpenHotkeys_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+
+            var dlg = new HotkeysWindow(
+                _settings.ApplyStretchHotkey?.ToHotkey(),
+                _settings.RestoreNativeHotkey?.ToHotkey()) { Owner = this };
+
+            if (dlg.ShowDialog() != true) return;
+
+            _settings.ApplyStretchHotkey  = dlg.ApplyHotkey.HasValue  ? new HotkeyConfig(dlg.ApplyHotkey.Value)  : null;
+            _settings.RestoreNativeHotkey = dlg.RestoreHotkey.HasValue ? new HotkeyConfig(dlg.RestoreHotkey.Value) : null;
+            SettingsService.Save(_settings);
+
+            var failures = ReloadHotkeys();
+            SetStatus(failures.Count > 0
+                ? "Saved, but these couldn't be registered (in use by another app): " + string.Join(", ", failures)
+                : "Hotkeys saved.");
         }
 
         private void BuildResolutionButtons()
@@ -152,7 +229,10 @@ namespace Aspectra
         }
 
         // Apply the saved stretched res in one click. Verified when saved, so no dialog.
-        private void ApplyStretch_Click(object sender, RoutedEventArgs e)
+        // Shared by the on-screen button and the optional hotkey.
+        private void ApplyStretch_Click(object sender, RoutedEventArgs e) => ApplyStretchAction();
+
+        private void ApplyStretchAction()
         {
             if (_settings.StretchWidth <= 0 || _settings.StretchHeight <= 0)
             {

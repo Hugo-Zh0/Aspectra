@@ -1,0 +1,67 @@
+<Window x:Class="Aspectra.FaqWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FAQ" Width="520" Height="560"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent" AllowsTransparency="True"
+        FontFamily="Segoe UI">
+
+    <Border Background="{StaticResource Panel}" CornerRadius="12" BorderBrush="{StaticResource PanelEdge}"
+            BorderThickness="1" Padding="22">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Frequently asked questions" Foreground="{StaticResource Text}"
+                       FontSize="18" FontWeight="Bold" Margin="0,0,0,12"/>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0">
+                <StackPanel>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="Is this safe to use with Valorant?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="Yes. Stretched resolution is allowed in Valorant. Aspectra only makes OS-level display calls, and it edits Valorant's config file only while the game (and Vanguard) is fully closed. It never reads or writes game memory, injects, or automates input. It refuses to write the config while Valorant is running."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="Will changing resolution mess up my display permanently?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="No. Resolution changes are session-only - they're applied without writing to the registry, so a reboot always returns your true native mode. Applying a custom resolution also shows a 15-second keep/revert prompt: if the screen looks wrong or goes black, just wait and it reverts on its own."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="What does 'Disable all monitors' do, and is it reversible?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="Disabling the monitor devices lifts the panel's EDID limit, so the GPU accepts a stretched mode that fills the screen instead of letterboxing. It needs an admin (UAC) prompt. Always undo it with 'Enable all monitors' - test that first so you know it works."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="What does 'Set Windowed Fullscreen + Fill' change?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="It sets Valorant's display mode to Windowed Fullscreen and turns off letterboxing (Fill / stretch), then marks the config read-only so Valorant can't revert it on launch. Use 'Verify' to confirm it reads 'Windowed Fullscreen, Fill'. Every write is backed up next to the file first."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="Valorant won't save my video settings anymore. Why?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="That's the read-only lock doing its job. Click 'Unlock config' and Valorant can change its video settings normally again."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="How do the hotkeys work?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="Open the menu (top-left) → Set hotkeys. Assign a single key or a combination to 'Apply stretched res' and 'Restore native'. They're global, so they work even while Valorant has focus - handy because loading a match resets you to native and you can re-apply your stretched res without alt-tabbing."/>
+
+                    <TextBlock Style="{StaticResource FaqQ}" Text="I entered a custom resolution and it says it isn't accepted. What now?"/>
+                    <TextBlock Style="{StaticResource FaqA}"
+                               Text="Try 'Disable all monitors', then apply the mode again - that usually gets stretched modes accepted without any driver-side creation. Aspectra doesn't create custom modes from scratch (that would mean risky EDID overrides), so it only applies modes the driver will accept."/>
+
+                    <TextBlock Style="{StaticResource FaqA}" Margin="0,14,0,0"
+                               Text="Per-match tip: once you're loaded into a match, apply your stretched res (button or hotkey). To go back to normal Valorant video settings, click 'Unlock config' first."/>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Open on GitHub" Style="{StaticResource PillButton}"
+                        Margin="0,0,8,0" Click="GitHub_Click"/>
+                <Button Content="Close" Style="{StaticResource AccentButton}"
+                        IsDefault="True" IsCancel="True" Click="Close_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
