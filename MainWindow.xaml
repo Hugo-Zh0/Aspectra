@@ -71,7 +71,16 @@
         </Border>
 
         <!-- Resolutions -->
-        <TextBlock Grid.Row="2" Text="RESOLUTIONS  (click to select &amp; apply)" Style="{StaticResource SectionHead}"/>
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="RESOLUTIONS  (click to select)"
+                       Style="{StaticResource SectionHead}" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Apply resolution" Style="{StaticResource AccentButton}"
+                    Padding="12,6" Margin="0,0,0,8" Click="ApplySelected_Click"/>
+        </Grid>
         <Border Grid.Row="3" Background="{StaticResource Panel}" CornerRadius="12"
                 BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" Padding="14">
             <ScrollViewer x:Name="ResScroll" VerticalScrollBarVisibility="Hidden"
@@ -187,7 +196,7 @@
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="How do the hotkeys work?">
                             <TextBlock Style="{StaticResource FaqA}"
-                                       Text="Open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Apply selected resolution' and 'Restore native'. Select a resolution by clicking a tile in the RESOLUTIONS list; the highlighted one is what the hotkey applies. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
+                                       Text="Click a tile in the RESOLUTIONS list to select it (it highlights but doesn't switch yet). Apply it with the 'Apply resolution' button, or bind a hotkey: open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Apply selected resolution' and 'Restore native'. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
                         </Expander>
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="A custom resolution says it isn't accepted. What now?">

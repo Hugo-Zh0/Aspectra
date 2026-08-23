@@ -147,23 +147,24 @@ namespace Aspectra
                     Margin = new Thickness(0, 0, 8, 8),
                     ToolTip = $"{mode.Width} × {mode.Height} @ {mode.RefreshHz}Hz",
                 };
-                btn.Click += (_, __) => SelectAndApply(btn, mode);
+                btn.Click += (_, __) => SelectMode(btn, mode);
                 ResPanel.Children.Add(btn);
 
-                // Re-highlight the resolution remembered from last time (no apply).
+                // Re-highlight the resolution remembered from last time.
                 if (mode.Width == _settings.SelectedWidth && mode.Height == _settings.SelectedHeight)
                     MarkSelected(btn, mode);
             }
         }
 
-        // Clicking a tile both selects it (so a hotkey can re-apply it) and applies it now.
-        private void SelectAndApply(Button btn, DisplayMode mode)
+        // Clicking a tile only selects it (highlight). Apply it with the "Apply
+        // resolution" button or the hotkey.
+        private void SelectMode(Button btn, DisplayMode mode)
         {
             MarkSelected(btn, mode);
             _settings.SelectedWidth = mode.Width;
             _settings.SelectedHeight = mode.Height;
             SettingsService.Save(_settings);
-            ApplyMode(mode);
+            SetStatus($"Selected {mode.Width} × {mode.Height}. Click 'Apply resolution' to switch to it.");
         }
 
         private void MarkSelected(Button btn, DisplayMode mode)
@@ -175,7 +176,9 @@ namespace Aspectra
             _selectedMode = mode;
         }
 
-        // Hotkey target: re-apply whichever resolution is currently selected.
+        private void ApplySelected_Click(object sender, RoutedEventArgs e) => ApplySelectedResolution();
+
+        // Apply whichever resolution is currently selected. Shared by the button and the hotkey.
         private void ApplySelectedResolution()
         {
             if (_selectedMode is not { } m)
@@ -185,13 +188,6 @@ namespace Aspectra
             }
             var r = _display.Apply(m.Width, m.Height, m.RefreshHz);
             SetStatus(r.Success ? $"Applied selected: {m.Width} × {m.Height}." : r.Message);
-            RefreshCurrent();
-        }
-
-        private void ApplyMode(DisplayMode m)
-        {
-            var r = _display.Apply(m.Width, m.Height, m.RefreshHz);
-            SetStatus(r.Message);
             RefreshCurrent();
         }
 

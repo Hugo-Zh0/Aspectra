@@ -35,12 +35,13 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 **Every match**
 - Loading a match resets you to native, so once you're fully loaded in, click
   **Apply stretched res**. **Restore native** puts it back.
-- Prefer keyboard shortcuts? Click a tile in the **RESOLUTIONS** list to select it
-  (it highlights), then open the menu (top-left ☰) → **Set hotkeys** and assign a
-  single key or a combination (e.g. `F2`, or `Ctrl + Alt + S`) to **Apply selected
+- Click a tile in the **RESOLUTIONS** list to select it (it highlights but doesn't
+  switch yet), then apply it with the **Apply resolution** button. The selection is
+  remembered between launches.
+- Prefer keyboard shortcuts? Open the menu (top-left ☰) → **Set hotkeys** and assign
+  a single key or a combination (e.g. `F2`, or `Ctrl + Alt + S`) to **Apply selected
   resolution** and **Restore native**. Hotkeys are global, so they work even while
-  Valorant has focus - no alt-tab needed. The selected resolution is remembered
-  between launches.
+  Valorant has focus - no alt-tab needed.
 
 **When you want to change Valorant video settings normally again**
 - Click **Unlock config** first, or the game won't be able to save changes.
