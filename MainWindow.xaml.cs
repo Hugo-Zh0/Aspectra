@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -41,7 +42,6 @@ namespace Aspectra
             NativeResText.Text = _display.Native.ToString();
             RefreshCurrent();
             BuildResolutionButtons();
-            UpdateStretchInfo();
         }
 
         // Global hotkeys need the window handle, which exists only once the HWND is up.
@@ -137,23 +137,33 @@ namespace Aspectra
             ResPanel.Children.Clear();
             _selectedButton = null;
 
-            foreach (var m in _display.ListResolutions())
+            foreach (var mode in AllResolutions())
             {
-                var mode = m; // capture
+                var m = mode; // capture
                 var btn = new Button
                 {
-                    Content = $"{mode.Width} × {mode.Height}",
+                    Content = $"{m.Width} × {m.Height}",
                     Style = (Style)FindResource("PillButton"),
                     Margin = new Thickness(0, 0, 8, 8),
-                    ToolTip = $"{mode.Width} × {mode.Height} @ {mode.RefreshHz}Hz",
+                    ToolTip = $"{m.Width} × {m.Height} @ {m.RefreshHz}Hz",
                 };
-                btn.Click += (_, __) => SelectMode(btn, mode);
+                btn.Click += (_, __) => SelectMode(btn, m);
                 ResPanel.Children.Add(btn);
 
                 // Re-highlight the resolution remembered from last time.
-                if (mode.Width == _settings.SelectedWidth && mode.Height == _settings.SelectedHeight)
-                    MarkSelected(btn, mode);
+                if (m.Width == _settings.SelectedWidth && m.Height == _settings.SelectedHeight)
+                    MarkSelected(btn, m);
             }
+        }
+
+        // Driver-reported resolutions plus any the user created, largest first.
+        private IEnumerable<DisplayMode> AllResolutions()
+        {
+            var modes = _display.ListResolutions().ToList();
+            foreach (var c in _settings.CustomResolutions)
+                if (!modes.Any(d => d.Width == c.Width && d.Height == c.Height))
+                    modes.Add(new DisplayMode(c.Width, c.Height, _display.Native.RefreshHz));
+            return modes.OrderByDescending(m => m.Width).ThenByDescending(m => m.Height);
         }
 
         // Clicking a tile only selects it (highlight). Apply it with the "Apply
@@ -187,16 +197,26 @@ namespace Aspectra
                 return;
             }
             var r = _display.Apply(m.Width, m.Height, m.RefreshHz);
-            SetStatus(r.Success ? $"Applied selected: {m.Width} × {m.Height}." : r.Message);
+            SetStatus(r.Success ? $"Applied {m.Width} × {m.Height}." : r.Message);
             RefreshCurrent();
         }
 
-        private void ApplyCustom_Click(object sender, RoutedEventArgs e)
+        // Add a custom width×height to the resolution list so it can be selected and
+        // applied. If the driver accepts it now, apply it once (with the auto-revert
+        // safety net) so the user confirms it displays before it's kept in the list.
+        private void CreateResolution_Click(object sender, RoutedEventArgs e)
         {
             if (!int.TryParse(WidthBox.Text, out int w) ||
                 !int.TryParse(HeightBox.Text, out int h) || w <= 0 || h <= 0)
             {
                 SetStatus("Enter a valid width and height, e.g. 1440 × 1080.");
+                return;
+            }
+
+            if (ModeExists(w, h))
+            {
+                SelectSaved(w, h);
+                SetStatus($"{w} × {h} is already in the list - selected it. Click 'Apply resolution' to switch to it.");
                 return;
             }
 
@@ -206,18 +226,18 @@ namespace Aspectra
             switch (verdict.Result)
             {
                 case Compatibility.DirectlySupported:
-                    ApplyWithAutoRevert(w, h, refresh);
+                    // Test-apply so the user confirms it looks right; only keep it if kept.
+                    if (ApplyWithAutoRevert(w, h, refresh))
+                        AddCustom(w, h, $"Created {w} × {h} and added it to the list.");
                     break;
 
                 case Compatibility.NotCurrentlySupported:
-                    // The monitor-disable trick lifts the panel's EDID limit and usually
-                    // gets a stretched mode accepted without any driver-side creation.
-                    SetStatus($"{verdict.Message}  Try 'Disable all monitors' then apply - " +
-                              "that often makes stretched modes work.");
+                    AddCustom(w, h, $"Added {w} × {h} to the list, but your driver won't accept it yet - " +
+                                    "try 'Disable all monitors' first, then 'Apply resolution'.");
                     break;
 
                 case Compatibility.ExceedsPanelLimits:
-                    SetStatus($"Won't apply - {verdict.Message}");
+                    SetStatus($"Won't create - {verdict.Message}");
                     break;
 
                 default:
@@ -226,13 +246,35 @@ namespace Aspectra
             }
         }
 
-        private void ApplyWithAutoRevert(int w, int h, int refresh)
+        private bool ModeExists(int w, int h) =>
+            AllResolutions().Any(m => m.Width == w && m.Height == h);
+
+        // Persist the custom size, remember it as the selection, and rebuild the list
+        // (which highlights the newly selected tile).
+        private void AddCustom(int w, int h, string message)
+        {
+            _settings.CustomResolutions.Add(new CustomResolution { Width = w, Height = h });
+            SelectSaved(w, h);
+            SetStatus(message);
+        }
+
+        private void SelectSaved(int w, int h)
+        {
+            _settings.SelectedWidth = w;
+            _settings.SelectedHeight = h;
+            SettingsService.Save(_settings);
+            BuildResolutionButtons();
+        }
+
+        // Applies a mode and shows the 15-second keep/revert dialog. Returns true only
+        // if it applied and the user chose to keep it.
+        private bool ApplyWithAutoRevert(int w, int h, int refresh)
         {
             var r = _display.Apply(w, h, refresh);
             if (!r.Success)
             {
                 SetStatus(r.Message);
-                return;
+                return false;
             }
 
             RefreshCurrent();
@@ -240,13 +282,13 @@ namespace Aspectra
             if (dlg.ShowDialog() == true)
             {
                 SetStatus($"Kept {w} × {h}.");
+                return true;
             }
-            else
-            {
-                _display.RestoreNative();
-                RefreshCurrent();
-                SetStatus("Reverted to your native resolution (kept your display safe).");
-            }
+
+            _display.RestoreNative();
+            RefreshCurrent();
+            SetStatus("Reverted to your native resolution (kept your display safe).");
+            return false;
         }
 
         private void RestoreNative_Click(object sender, RoutedEventArgs e) => RestoreNativeAction();
@@ -256,57 +298,6 @@ namespace Aspectra
             var r = _display.RestoreNative();
             SetStatus(r.Message);
             RefreshCurrent();
-        }
-
-        // Save the current custom W×H as your stretched res. Only allow saving a mode
-        // the driver actually accepts, so "Apply stretched res" is always safe with no dialog.
-        private void SaveStretch_Click(object sender, RoutedEventArgs e)
-        {
-            if (!int.TryParse(WidthBox.Text, out int w) ||
-                !int.TryParse(HeightBox.Text, out int h) || w <= 0 || h <= 0)
-            {
-                SetStatus("Enter the stretched width and height first, e.g. 1440 × 1080.");
-                return;
-            }
-
-            int refresh = _display.Native.RefreshHz;
-            if (!_display.CanApply(w, h, refresh))
-            {
-                SetStatus($"{w}×{h} isn't accepted right now. If it needs the monitor-disable trick, do that first, then save it.");
-                return;
-            }
-
-            _settings.StretchWidth = w;
-            _settings.StretchHeight = h;
-            SettingsService.Save(_settings);
-            UpdateStretchInfo();
-            SetStatus($"Saved {w} × {h} as your stretched res. Use 'Apply stretched res' to switch to it.");
-        }
-
-        // Apply the saved stretched res in one click. Verified when saved, so no dialog.
-        // Shared by the on-screen button and the optional hotkey.
-        private void ApplyStretch_Click(object sender, RoutedEventArgs e) => ApplyStretchAction();
-
-        private void ApplyStretchAction()
-        {
-            if (_settings.StretchWidth <= 0 || _settings.StretchHeight <= 0)
-            {
-                SetStatus("No stretched res saved yet - set one with 'Save as my stretched res'.");
-                return;
-            }
-
-            var r = _display.Apply(_settings.StretchWidth, _settings.StretchHeight, _display.Native.RefreshHz);
-            SetStatus(r.Success
-                ? $"Stretched: {_settings.StretchWidth} × {_settings.StretchHeight}."
-                : r.Message);
-            RefreshCurrent();
-        }
-
-        private void UpdateStretchInfo()
-        {
-            StretchInfo.Text = _settings.StretchWidth > 0
-                ? $"Saved: {_settings.StretchWidth} × {_settings.StretchHeight}"
-                : "No stretched res saved yet.";
         }
 
         private void SetFill_Click(object sender, RoutedEventArgs e)
