@@ -35,9 +35,23 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 **Every match**
 - Loading a match resets you to native, so once you're fully loaded in, click
   **Apply stretched res**. **Restore native** puts it back.
+- Click a tile in the **RESOLUTIONS** list to select it (it highlights but doesn't
+  switch yet), then apply it with the **Apply resolution** button. The selection is
+  remembered between launches.
+- Prefer keyboard shortcuts? Open the menu (top-left ☰) → **Set hotkeys** and assign
+  a single key or a combination (e.g. `F2`, or `Ctrl + Alt + S`) to **Apply selected
+  resolution** and **Restore native**. Hotkeys are global, so they work even while
+  Valorant has focus - no alt-tab needed.
 
 **When you want to change Valorant video settings normally again**
 - Click **Unlock config** first, or the game won't be able to save changes.
+
+## Menu
+
+The **☰** menu (top-left) has:
+- **FAQ** - opens a side panel with expandable common questions and the safety model.
+- **Set hotkeys** - assign keys to *Apply selected resolution* and *Restore native*.
+- **Open on GitHub** - the project home page.
 
 ## Safety notes
 
@@ -58,6 +72,8 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | `ValorantLauncher.cs` | Launch Valorant via the Riot client |
 | `MonitorService.cs` | Enable/disable monitors (elevated PowerShell) |
 | `GpuService.cs` | Detect GPU vendor |
+| `HotkeyService.cs` | User-designated global hotkeys |
 | `SettingsService.cs` | Persisted settings (%APPDATA%\Aspectra) |
 | `KeepChangesDialog.*` | 15-second keep/revert dialog |
-| `MainWindow.*`, `App.*` | UI |
+| `HotkeysWindow.*` | Record/assign hotkeys |
+| `MainWindow.*`, `App.*` | UI (incl. the FAQ side panel) |

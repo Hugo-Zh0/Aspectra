@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -15,6 +16,15 @@ namespace Aspectra
         private readonly ValorantConfigService _config = new();
         private readonly Settings _settings = SettingsService.Load();
         private (GpuVendor Vendor, string Name) _gpu;
+        private HotkeyService? _hotkeys;
+
+        // FAQ side panel: its Width (340) plus the 1px left border.
+        private const double FaqPanelExtraWidth = 341;
+        private bool _faqOpen;
+
+        // The resolution selected in the list; a hotkey re-applies it.
+        private DisplayMode? _selectedMode;
+        private Button? _selectedButton;
 
         public MainWindow()
         {
@@ -34,9 +44,99 @@ namespace Aspectra
             UpdateStretchInfo();
         }
 
+        // Global hotkeys need the window handle, which exists only once the HWND is up.
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            _hotkeys = new HotkeyService(this);
+            var failures = ReloadHotkeys();
+            if (failures.Count > 0)
+                SetStatus("Some saved hotkeys are in use by another app: " + string.Join(", ", failures));
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _hotkeys?.Dispose();
+            base.OnClosed(e);
+        }
+
+        // Clears and re-registers the saved bindings. Returns any that couldn't be
+        // registered (e.g. the combo is already owned by another app).
+        private List<string> ReloadHotkeys()
+        {
+            var failures = new List<string>();
+            if (_hotkeys == null) return failures;
+
+            _hotkeys.Clear();
+
+            if (_settings.SelectedResolutionHotkey != null)
+            {
+                var hk = _settings.SelectedResolutionHotkey.ToHotkey();
+                if (!_hotkeys.Register(hk, ApplySelectedResolution)) failures.Add($"Apply ({hk.Display})");
+            }
+
+            if (_settings.RestoreNativeHotkey != null)
+            {
+                var hk = _settings.RestoreNativeHotkey.ToHotkey();
+                if (!_hotkeys.Register(hk, RestoreNativeAction)) failures.Add($"Restore ({hk.Display})");
+            }
+
+            return failures;
+        }
+
+        // ---- Hamburger menu ------------------------------------------------ //
+
+        private void ToggleFaq_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+            SetFaqOpen(!_faqOpen);
+        }
+
+        private void CloseFaq_Click(object sender, RoutedEventArgs e) => SetFaqOpen(false);
+
+        // Show/hide the FAQ side panel, widening the window to make room for it.
+        private void SetFaqOpen(bool open)
+        {
+            if (open == _faqOpen) return;
+            _faqOpen = open;
+
+            FaqPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (WindowState == WindowState.Normal)
+                Width += open ? FaqPanelExtraWidth : -FaqPanelExtraWidth;
+        }
+
+        private void OpenGitHub_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+            try { App.OpenUrl(App.GitHubUrl); }
+            catch (Exception ex) { SetStatus($"Couldn't open the browser: {ex.Message}"); }
+        }
+
+        private void OpenHotkeys_Click(object sender, RoutedEventArgs e)
+        {
+            MenuButton.IsChecked = false;
+
+            var dlg = new HotkeysWindow(
+                _settings.SelectedResolutionHotkey?.ToHotkey(),
+                _settings.RestoreNativeHotkey?.ToHotkey()) { Owner = this };
+
+            if (dlg.ShowDialog() != true) return;
+
+            _settings.SelectedResolutionHotkey = dlg.SelectedHotkey.HasValue ? new HotkeyConfig(dlg.SelectedHotkey.Value) : null;
+            _settings.RestoreNativeHotkey      = dlg.RestoreHotkey.HasValue  ? new HotkeyConfig(dlg.RestoreHotkey.Value)  : null;
+            SettingsService.Save(_settings);
+
+            var failures = ReloadHotkeys();
+            SetStatus(failures.Count > 0
+                ? "Saved, but these couldn't be registered (in use by another app): " + string.Join(", ", failures)
+                : "Hotkeys saved.");
+        }
+
         private void BuildResolutionButtons()
         {
             ResPanel.Children.Clear();
+            _selectedButton = null;
+
             foreach (var m in _display.ListResolutions())
             {
                 var mode = m; // capture
@@ -47,15 +147,47 @@ namespace Aspectra
                     Margin = new Thickness(0, 0, 8, 8),
                     ToolTip = $"{mode.Width} × {mode.Height} @ {mode.RefreshHz}Hz",
                 };
-                btn.Click += (_, __) => ApplyMode(mode);
+                btn.Click += (_, __) => SelectMode(btn, mode);
                 ResPanel.Children.Add(btn);
+
+                // Re-highlight the resolution remembered from last time.
+                if (mode.Width == _settings.SelectedWidth && mode.Height == _settings.SelectedHeight)
+                    MarkSelected(btn, mode);
             }
         }
 
-        private void ApplyMode(DisplayMode m)
+        // Clicking a tile only selects it (highlight). Apply it with the "Apply
+        // resolution" button or the hotkey.
+        private void SelectMode(Button btn, DisplayMode mode)
         {
+            MarkSelected(btn, mode);
+            _settings.SelectedWidth = mode.Width;
+            _settings.SelectedHeight = mode.Height;
+            SettingsService.Save(_settings);
+            SetStatus($"Selected {mode.Width} × {mode.Height}. Click 'Apply resolution' to switch to it.");
+        }
+
+        private void MarkSelected(Button btn, DisplayMode mode)
+        {
+            if (_selectedButton != null)
+                _selectedButton.Style = (Style)FindResource("PillButton");
+            _selectedButton = btn;
+            btn.Style = (Style)FindResource("SelectedPillButton");
+            _selectedMode = mode;
+        }
+
+        private void ApplySelected_Click(object sender, RoutedEventArgs e) => ApplySelectedResolution();
+
+        // Apply whichever resolution is currently selected. Shared by the button and the hotkey.
+        private void ApplySelectedResolution()
+        {
+            if (_selectedMode is not { } m)
+            {
+                SetStatus("No resolution selected - click one in the list first.");
+                return;
+            }
             var r = _display.Apply(m.Width, m.Height, m.RefreshHz);
-            SetStatus(r.Message);
+            SetStatus(r.Success ? $"Applied selected: {m.Width} × {m.Height}." : r.Message);
             RefreshCurrent();
         }
 
@@ -152,7 +284,10 @@ namespace Aspectra
         }
 
         // Apply the saved stretched res in one click. Verified when saved, so no dialog.
-        private void ApplyStretch_Click(object sender, RoutedEventArgs e)
+        // Shared by the on-screen button and the optional hotkey.
+        private void ApplyStretch_Click(object sender, RoutedEventArgs e) => ApplyStretchAction();
+
+        private void ApplyStretchAction()
         {
             if (_settings.StretchWidth <= 0 || _settings.StretchHeight <= 0)
             {

@@ -9,6 +9,16 @@ namespace Aspectra.Services
         public string? RiotClientPath { get; set; }
         public int StretchWidth { get; set; }
         public int StretchHeight { get; set; }
+
+        /// <summary>The resolution selected in the list, remembered so a hotkey can re-apply it.</summary>
+        public int SelectedWidth { get; set; }
+        public int SelectedHeight { get; set; }
+
+        /// <summary>Optional hotkey that applies the selected resolution.</summary>
+        public HotkeyConfig? SelectedResolutionHotkey { get; set; }
+
+        /// <summary>Optional hotkey that restores the native resolution.</summary>
+        public HotkeyConfig? RestoreNativeHotkey { get; set; }
     }
 
     /// <summary>Persists Aspectra settings to %APPDATA%\Aspectra\settings.json.</summary>
