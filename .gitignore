@@ -1,0 +1,25 @@
+# Build output
+bin/
+obj/
+
+# Publish output
+publish/
+*.publish.xml
+
+# Visual Studio / user-local
+.vs/
+*.user
+*.suo
+
+# JetBrains Rider
+.idea/
+
+# Packaged artifacts
+*.zip
+
+# Aspectra config backups (created next to GameUserSettings.ini; here just in case)
+*.aspectra-*.bak
+
+# OS cruft
+Thumbs.db
+.DS_Store
