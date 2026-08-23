@@ -164,7 +164,7 @@ namespace Aspectra
             _settings.SelectedWidth = mode.Width;
             _settings.SelectedHeight = mode.Height;
             SettingsService.Save(_settings);
-            SetStatus($"Selected {mode.Width} × {mode.Height}. Click 'Apply resolution' to switch to it.");
+            SetStatus($"Selected {mode.Width} × {mode.Height}. Click 'Switch to selected' to apply it.");
         }
 
         private void MarkSelected(Button btn, DisplayMode mode)
@@ -259,7 +259,7 @@ namespace Aspectra
         }
 
         // Save the current custom W×H as your stretched res. Only allow saving a mode
-        // the driver actually accepts, so "Apply stretched res" is always safe with no dialog.
+        // the driver actually accepts, so "Switch to my stretched res" is always safe with no dialog.
         private void SaveStretch_Click(object sender, RoutedEventArgs e)
         {
             if (!int.TryParse(WidthBox.Text, out int w) ||
@@ -280,18 +280,17 @@ namespace Aspectra
             _settings.StretchHeight = h;
             SettingsService.Save(_settings);
             UpdateStretchInfo();
-            SetStatus($"Saved {w} × {h} as your stretched res. Use 'Apply stretched res' to switch to it.");
+            SetStatus($"Saved {w} × {h} as your stretched res. Use 'Switch to my stretched res' to apply it.");
         }
 
         // Apply the saved stretched res in one click. Verified when saved, so no dialog.
-        // Shared by the on-screen button and the optional hotkey.
         private void ApplyStretch_Click(object sender, RoutedEventArgs e) => ApplyStretchAction();
 
         private void ApplyStretchAction()
         {
             if (_settings.StretchWidth <= 0 || _settings.StretchHeight <= 0)
             {
-                SetStatus("No stretched res saved yet - set one with 'Save as my stretched res'.");
+                SetStatus("No stretched res saved yet - set one with 'Save this size as my stretched res'.");
                 return;
             }
 

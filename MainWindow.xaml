@@ -76,10 +76,11 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="RESOLUTIONS  (click to select)"
+            <TextBlock Grid.Column="0" Text="RESOLUTIONS  (click one to select)"
                        Style="{StaticResource SectionHead}" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Content="Apply resolution" Style="{StaticResource AccentButton}"
-                    Padding="12,6" Margin="0,0,0,8" Click="ApplySelected_Click"/>
+            <Button Grid.Column="1" Content="Switch to selected" Style="{StaticResource AccentButton}"
+                    Padding="12,6" Margin="0,0,0,8" Click="ApplySelected_Click"
+                    ToolTip="Switch to the highlighted resolution above."/>
         </Grid>
         <Border Grid.Row="3" Background="{StaticResource Panel}" CornerRadius="12"
                 BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" Padding="14">
@@ -90,23 +91,32 @@
             </ScrollViewer>
         </Border>
 
-        <!-- Custom resolution -->
+        <!-- Custom size + saved stretched res -->
         <StackPanel Grid.Row="4" Margin="0,16,0,0">
+            <TextBlock Text="ENTER A CUSTOM SIZE" Style="{StaticResource SectionHead}"/>
             <WrapPanel>
-                <TextBox x:Name="WidthBox"  Style="{StaticResource Field}" Margin="0,0,8,8"/>
-                <TextBlock Text="x" Foreground="{StaticResource Muted}" FontSize="15"
+                <TextBox x:Name="WidthBox"  Style="{StaticResource Field}" Margin="0,0,8,8"
+                         ToolTip="Width in pixels, e.g. 1440"/>
+                <TextBlock Text="×" Foreground="{StaticResource Muted}" FontSize="15"
                            VerticalAlignment="Center" Margin="0,0,8,8"/>
-                <TextBox x:Name="HeightBox" Style="{StaticResource Field}" Margin="0,0,8,8"/>
-                <Button Content="Apply custom" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="ApplyCustom_Click"/>
-                <Button Content="Restore native" Style="{StaticResource PillButton}"
-                        Margin="0,0,0,8" Click="RestoreNative_Click"/>
+                <TextBox x:Name="HeightBox" Style="{StaticResource Field}" Margin="0,0,8,8"
+                         ToolTip="Height in pixels, e.g. 1080"/>
+                <Button Content="Switch to this size" Style="{StaticResource PillButton}"
+                        Margin="0,0,8,8" Click="ApplyCustom_Click"
+                        ToolTip="Change the screen to the width × height typed here (with a 15-second safety revert)."/>
+                <Button Content="Reset to native" Style="{StaticResource PillButton}"
+                        Margin="0,0,0,8" Click="RestoreNative_Click"
+                        ToolTip="Go back to your monitor's normal (native) resolution."/>
             </WrapPanel>
+
+            <TextBlock Text="MY STRETCHED RES" Style="{StaticResource SectionHead}" Margin="2,12,0,8"/>
             <WrapPanel>
-                <Button Content="Save as my stretched res" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,0" Click="SaveStretch_Click"/>
-                <Button Content="Apply stretched res" Style="{StaticResource PillButton}"
-                        Margin="0,0,10,0" Click="ApplyStretch_Click"/>
+                <Button Content="Save this size as my stretched res" Style="{StaticResource PillButton}"
+                        Margin="0,0,8,0" Click="SaveStretch_Click"
+                        ToolTip="Remember the custom size typed above as your stretched resolution."/>
+                <Button Content="Switch to my stretched res" Style="{StaticResource PillButton}"
+                        Margin="0,0,10,0" Click="ApplyStretch_Click"
+                        ToolTip="Change the screen to your saved stretched resolution."/>
                 <TextBlock x:Name="StretchInfo" Text="No stretched res saved yet."
                            Foreground="{StaticResource Muted}" FontSize="12"
                            VerticalAlignment="Center"/>
@@ -118,13 +128,17 @@
             <TextBlock Text="VALORANT" Style="{StaticResource SectionHead}"/>
             <WrapPanel>
                 <Button Content="Set Windowed Fullscreen + Fill" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="SetFill_Click"/>
-                <Button Content="Verify" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="VerifySettings_Click"/>
+                        Margin="0,0,8,8" Click="SetFill_Click"
+                        ToolTip="With Valorant closed: set it to Windowed Fullscreen + Fill (stretch) and lock the config so it can't revert."/>
+                <Button Content="Check current settings" Style="{StaticResource PillButton}"
+                        Margin="0,0,8,8" Click="VerifySettings_Click"
+                        ToolTip="Read and show Valorant's current display mode and Fill/letterbox setting."/>
                 <Button Content="Unlock config" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="UnlockConfig_Click"/>
+                        Margin="0,0,8,8" Click="UnlockConfig_Click"
+                        ToolTip="Remove the read-only lock so Valorant can change its video settings normally again."/>
                 <Button Content="Launch Valorant" Style="{StaticResource AccentButton}"
-                        Margin="0,0,0,8" Click="LaunchValorant_Click"/>
+                        Margin="0,0,0,8" Click="LaunchValorant_Click"
+                        ToolTip="Start Valorant through the Riot client."/>
             </WrapPanel>
         </StackPanel>
 
@@ -133,9 +147,11 @@
             <TextBlock Text="MONITORS  (needs admin approval)" Style="{StaticResource SectionHead}"/>
             <WrapPanel>
                 <Button Content="Disable all monitors" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="DisableMonitors_Click"/>
+                        Margin="0,0,8,8" Click="DisableMonitors_Click"
+                        ToolTip="Turn off the monitor devices so stretched modes fill the screen. Needs admin approval. Always undo with 'Enable all monitors'."/>
                 <Button Content="Enable all monitors" Style="{StaticResource PillButton}"
-                        Margin="0,0,0,8" Click="EnableMonitors_Click"/>
+                        Margin="0,0,0,8" Click="EnableMonitors_Click"
+                        ToolTip="Turn the monitor devices back on (undo 'Disable all monitors'). Needs admin approval."/>
             </WrapPanel>
         </StackPanel>
 
@@ -185,7 +201,7 @@
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="What does 'Set Windowed Fullscreen + Fill' change?">
                             <TextBlock Style="{StaticResource FaqA}"
-                                       Text="It sets Valorant's display mode to Windowed Fullscreen and turns off letterboxing (Fill / stretch), then marks the config read-only so Valorant can't revert it on launch. Use 'Verify' to confirm it reads 'Windowed Fullscreen, Fill'. Every write is backed up next to the file first."/>
+                                       Text="It sets Valorant's display mode to Windowed Fullscreen and turns off letterboxing (Fill / stretch), then marks the config read-only so Valorant can't revert it on launch. Use 'Check current settings' to confirm it reads 'Windowed Fullscreen, Fill'. Every write is backed up next to the file first."/>
                         </Expander>
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="Valorant won't save my video settings anymore. Why?">
@@ -195,7 +211,7 @@
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="How do the hotkeys work?">
                             <TextBlock Style="{StaticResource FaqA}"
-                                       Text="Click a tile in the RESOLUTIONS list to select it (it highlights but doesn't switch yet). Apply it with the 'Apply resolution' button, or bind a hotkey: open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Apply selected resolution' and 'Restore native'. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
+                                       Text="Click a tile in the RESOLUTIONS list to select it (it highlights but doesn't switch yet). Apply it with the 'Switch to selected' button, or bind a hotkey: open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Switch to selected resolution' and 'Reset to native'. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
                         </Expander>
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="A custom resolution says it isn't accepted. What now?">
