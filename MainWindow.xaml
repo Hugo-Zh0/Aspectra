@@ -162,8 +162,7 @@
                     <TextBlock Text="FAQ" Foreground="{StaticResource Text}"
                                FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
                     <Button Content="&#10005;" ToolTip="Close" HorizontalAlignment="Right"
-                            Style="{StaticResource HamburgerButton}" FontSize="13"
-                            Click="CloseFaq_Click"/>
+                            Style="{StaticResource IconButton}" Click="CloseFaq_Click"/>
                 </Grid>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
