@@ -18,6 +18,14 @@ namespace Aspectra
         private (GpuVendor Vendor, string Name) _gpu;
         private HotkeyService? _hotkeys;
 
+        // FAQ side panel: its Width (340) plus the 1px left border.
+        private const double FaqPanelExtraWidth = 341;
+        private bool _faqOpen;
+
+        // The resolution selected in the list; a hotkey re-applies it.
+        private DisplayMode? _selectedMode;
+        private Button? _selectedButton;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -61,10 +69,10 @@ namespace Aspectra
 
             _hotkeys.Clear();
 
-            if (_settings.ApplyStretchHotkey != null)
+            if (_settings.SelectedResolutionHotkey != null)
             {
-                var hk = _settings.ApplyStretchHotkey.ToHotkey();
-                if (!_hotkeys.Register(hk, ApplyStretchAction)) failures.Add($"Apply ({hk.Display})");
+                var hk = _settings.SelectedResolutionHotkey.ToHotkey();
+                if (!_hotkeys.Register(hk, ApplySelectedResolution)) failures.Add($"Apply ({hk.Display})");
             }
 
             if (_settings.RestoreNativeHotkey != null)
@@ -78,10 +86,23 @@ namespace Aspectra
 
         // ---- Hamburger menu ------------------------------------------------ //
 
-        private void OpenFaq_Click(object sender, RoutedEventArgs e)
+        private void ToggleFaq_Click(object sender, RoutedEventArgs e)
         {
             MenuButton.IsChecked = false;
-            new FaqWindow { Owner = this }.ShowDialog();
+            SetFaqOpen(!_faqOpen);
+        }
+
+        private void CloseFaq_Click(object sender, RoutedEventArgs e) => SetFaqOpen(false);
+
+        // Show/hide the FAQ side panel, widening the window to make room for it.
+        private void SetFaqOpen(bool open)
+        {
+            if (open == _faqOpen) return;
+            _faqOpen = open;
+
+            FaqPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (WindowState == WindowState.Normal)
+                Width += open ? FaqPanelExtraWidth : -FaqPanelExtraWidth;
         }
 
         private void OpenGitHub_Click(object sender, RoutedEventArgs e)
@@ -96,13 +117,13 @@ namespace Aspectra
             MenuButton.IsChecked = false;
 
             var dlg = new HotkeysWindow(
-                _settings.ApplyStretchHotkey?.ToHotkey(),
+                _settings.SelectedResolutionHotkey?.ToHotkey(),
                 _settings.RestoreNativeHotkey?.ToHotkey()) { Owner = this };
 
             if (dlg.ShowDialog() != true) return;
 
-            _settings.ApplyStretchHotkey  = dlg.ApplyHotkey.HasValue  ? new HotkeyConfig(dlg.ApplyHotkey.Value)  : null;
-            _settings.RestoreNativeHotkey = dlg.RestoreHotkey.HasValue ? new HotkeyConfig(dlg.RestoreHotkey.Value) : null;
+            _settings.SelectedResolutionHotkey = dlg.SelectedHotkey.HasValue ? new HotkeyConfig(dlg.SelectedHotkey.Value) : null;
+            _settings.RestoreNativeHotkey      = dlg.RestoreHotkey.HasValue  ? new HotkeyConfig(dlg.RestoreHotkey.Value)  : null;
             SettingsService.Save(_settings);
 
             var failures = ReloadHotkeys();
@@ -114,6 +135,8 @@ namespace Aspectra
         private void BuildResolutionButtons()
         {
             ResPanel.Children.Clear();
+            _selectedButton = null;
+
             foreach (var m in _display.ListResolutions())
             {
                 var mode = m; // capture
@@ -124,9 +147,45 @@ namespace Aspectra
                     Margin = new Thickness(0, 0, 8, 8),
                     ToolTip = $"{mode.Width} × {mode.Height} @ {mode.RefreshHz}Hz",
                 };
-                btn.Click += (_, __) => ApplyMode(mode);
+                btn.Click += (_, __) => SelectAndApply(btn, mode);
                 ResPanel.Children.Add(btn);
+
+                // Re-highlight the resolution remembered from last time (no apply).
+                if (mode.Width == _settings.SelectedWidth && mode.Height == _settings.SelectedHeight)
+                    MarkSelected(btn, mode);
             }
+        }
+
+        // Clicking a tile both selects it (so a hotkey can re-apply it) and applies it now.
+        private void SelectAndApply(Button btn, DisplayMode mode)
+        {
+            MarkSelected(btn, mode);
+            _settings.SelectedWidth = mode.Width;
+            _settings.SelectedHeight = mode.Height;
+            SettingsService.Save(_settings);
+            ApplyMode(mode);
+        }
+
+        private void MarkSelected(Button btn, DisplayMode mode)
+        {
+            if (_selectedButton != null)
+                _selectedButton.Style = (Style)FindResource("PillButton");
+            _selectedButton = btn;
+            btn.Style = (Style)FindResource("SelectedPillButton");
+            _selectedMode = mode;
+        }
+
+        // Hotkey target: re-apply whichever resolution is currently selected.
+        private void ApplySelectedResolution()
+        {
+            if (_selectedMode is not { } m)
+            {
+                SetStatus("No resolution selected - click one in the list first.");
+                return;
+            }
+            var r = _display.Apply(m.Width, m.Height, m.RefreshHz);
+            SetStatus(r.Success ? $"Applied selected: {m.Width} × {m.Height}." : r.Message);
+            RefreshCurrent();
         }
 
         private void ApplyMode(DisplayMode m)

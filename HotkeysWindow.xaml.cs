@@ -5,40 +5,40 @@ using Aspectra.Services;
 namespace Aspectra
 {
     /// <summary>
-    /// Lets the user assign a hotkey (single key or combination) to "Apply stretched
-    /// res" and "Restore native". Click a recorder box, press the keys, Save. The keys
-    /// are captured raw so any single key or modifier combo can be bound.
+    /// Lets the user assign a hotkey (single key or combination) to "Apply selected
+    /// resolution" and "Restore native". Click a recorder box, press the keys, Save.
+    /// The keys are captured raw so any single key or modifier combo can be bound.
     /// </summary>
     public partial class HotkeysWindow : Window
     {
-        private enum Recording { None, Apply, Restore }
+        private enum Recording { None, Selected, Restore }
 
         private Recording _recording = Recording.None;
-        private Hotkey? _apply;
+        private Hotkey? _selected;
         private Hotkey? _restore;
 
-        /// <summary>The chosen "apply stretched res" binding, or null to unbind. Valid after Save.</summary>
-        public Hotkey? ApplyHotkey => _apply;
+        /// <summary>The chosen "apply selected resolution" binding, or null to unbind. Valid after Save.</summary>
+        public Hotkey? SelectedHotkey => _selected;
 
         /// <summary>The chosen "restore native" binding, or null to unbind. Valid after Save.</summary>
         public Hotkey? RestoreHotkey => _restore;
 
-        public HotkeysWindow(Hotkey? apply, Hotkey? restore)
+        public HotkeysWindow(Hotkey? selected, Hotkey? restore)
         {
             InitializeComponent();
-            _apply = apply;
+            _selected = selected;
             _restore = restore;
             RefreshDisplays();
         }
 
-        private void RecordApply_Click(object sender, RoutedEventArgs e) => StartRecording(Recording.Apply);
+        private void RecordSelected_Click(object sender, RoutedEventArgs e) => StartRecording(Recording.Selected);
         private void RecordRestore_Click(object sender, RoutedEventArgs e) => StartRecording(Recording.Restore);
 
         private void StartRecording(Recording which)
         {
             _recording = which;
             RefreshDisplays();
-            (which == Recording.Apply ? ApplyRecorder : RestoreRecorder).Content = "Press keys…";
+            (which == Recording.Selected ? SelectedRecorder : RestoreRecorder).Content = "Press keys…";
             HintText.Text = "Listening… press a single key or a combination. Esc cancels.";
         }
 
@@ -65,8 +65,8 @@ namespace Aspectra
             }
 
             var hk = new Hotkey(Keyboard.Modifiers, key);
-            if (_recording == Recording.Apply) _apply = hk;
-            else                               _restore = hk;
+            if (_recording == Recording.Selected) _selected = hk;
+            else                                  _restore = hk;
 
             _recording = Recording.None;
             HintText.Text = "";
@@ -78,9 +78,9 @@ namespace Aspectra
             Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
             Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.System;
 
-        private void ClearApply_Click(object sender, RoutedEventArgs e)
+        private void ClearSelected_Click(object sender, RoutedEventArgs e)
         {
-            _apply = null;
+            _selected = null;
             _recording = Recording.None;
             RefreshDisplays();
         }
@@ -94,7 +94,7 @@ namespace Aspectra
 
         private void RefreshDisplays()
         {
-            ApplyRecorder.Content = _apply.HasValue ? _apply.Value.Display : "Not set";
+            SelectedRecorder.Content = _selected.HasValue ? _selected.Value.Display : "Not set";
             RestoreRecorder.Content = _restore.HasValue ? _restore.Value.Display : "Not set";
         }
 

@@ -7,7 +7,13 @@
         Background="{StaticResource Bg}"
         FontFamily="Segoe UI" TextOptions.TextFormattingMode="Ideal">
 
-    <Grid Margin="22">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Margin="22">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- header -->
             <RowDefinition Height="Auto"/>  <!-- status panel -->
@@ -32,7 +38,7 @@
                             BorderBrush="{StaticResource PanelEdge}" BorderThickness="1"
                             Padding="6" Margin="0,0,8,8" MinWidth="190">
                         <StackPanel>
-                            <Button Content="FAQ" Style="{StaticResource MenuEntry}" Click="OpenFaq_Click"/>
+                            <Button Content="FAQ" Style="{StaticResource MenuEntry}" Click="ToggleFaq_Click"/>
                             <Button Content="Set hotkeys…" Style="{StaticResource MenuEntry}" Click="OpenHotkeys_Click"/>
                             <Separator Margin="6,4" Background="{StaticResource PanelEdge}"/>
                             <Button Content="Open on GitHub" Style="{StaticResource MenuEntry}" Click="OpenGitHub_Click"/>
@@ -65,7 +71,7 @@
         </Border>
 
         <!-- Resolutions -->
-        <TextBlock Grid.Row="2" Text="RESOLUTIONS  (click to apply)" Style="{StaticResource SectionHead}"/>
+        <TextBlock Grid.Row="2" Text="RESOLUTIONS  (click to select &amp; apply)" Style="{StaticResource SectionHead}"/>
         <Border Grid.Row="3" Background="{StaticResource Panel}" CornerRadius="12"
                 BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" Padding="14">
             <ScrollViewer x:Name="ResScroll" VerticalScrollBarVisibility="Hidden"
@@ -130,6 +136,67 @@
                 Padding="14,10" Margin="0,14,0,0">
             <TextBlock x:Name="StatusText" Text="Ready." Foreground="{StaticResource Muted}"
                        FontSize="12" TextWrapping="Wrap"/>
+        </Border>
+        </Grid>
+
+        <!-- FAQ side panel (toggled from the menu; widens the window) -->
+        <Border x:Name="FaqPanel" Grid.Column="1" Width="340" Visibility="Collapsed"
+                Background="{StaticResource Panel}"
+                BorderBrush="{StaticResource PanelEdge}" BorderThickness="1,0,0,0">
+            <Grid Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="FAQ" Foreground="{StaticResource Text}"
+                               FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <Button Content="&#10005;" ToolTip="Close" HorizontalAlignment="Right"
+                            Style="{StaticResource HamburgerButton}" FontSize="13"
+                            Click="CloseFaq_Click"/>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                    <StackPanel>
+                        <Expander Style="{StaticResource FaqExpander}" IsExpanded="True"
+                                  Header="Is this safe to use with Valorant?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="Yes. Stretched resolution is allowed in Valorant. Aspectra only makes OS-level display calls, and it edits Valorant's config file only while the game (and Vanguard) is fully closed. It never reads or writes game memory, injects, or automates input, and it refuses to write the config while Valorant is running."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="Will changing resolution mess up my display permanently?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="No. Resolution changes are session-only - they're applied without writing to the registry, so a reboot always returns your true native mode. Applying a custom resolution also shows a 15-second keep/revert prompt: if the screen looks wrong or goes black, just wait and it reverts on its own."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="What does 'Disable all monitors' do, and is it reversible?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="Disabling the monitor devices lifts the panel's EDID limit, so the GPU accepts a stretched mode that fills the screen instead of letterboxing. It needs an admin (UAC) prompt. Always undo it with 'Enable all monitors' - test that first so you know it works."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="What does 'Set Windowed Fullscreen + Fill' change?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="It sets Valorant's display mode to Windowed Fullscreen and turns off letterboxing (Fill / stretch), then marks the config read-only so Valorant can't revert it on launch. Use 'Verify' to confirm it reads 'Windowed Fullscreen, Fill'. Every write is backed up next to the file first."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="Valorant won't save my video settings anymore. Why?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="That's the read-only lock doing its job. Click 'Unlock config' and Valorant can change its video settings normally again."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="How do the hotkeys work?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="Open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Apply selected resolution' and 'Restore native'. Select a resolution by clicking a tile in the RESOLUTIONS list; the highlighted one is what the hotkey applies. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
+                        </Expander>
+                        <Expander Style="{StaticResource FaqExpander}"
+                                  Header="A custom resolution says it isn't accepted. What now?">
+                            <TextBlock Style="{StaticResource FaqA}"
+                                       Text="Try 'Disable all monitors', then apply the mode again - that usually gets stretched modes accepted without any driver-side creation. Aspectra doesn't create custom modes from scratch (that would mean risky EDID overrides); it only applies modes the driver will accept."/>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Border>
     </Grid>
 </Window>
