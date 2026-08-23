@@ -25,24 +25,21 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 **One-time setup**
 1. **Monitors → Disable all monitors** (approve the UAC prompt). This lifts the
    panel's EDID limit so the GPU accepts stretched modes.
-2. Under **Enter a custom size**, type your stretched size (e.g. `1440` × `1080`) and
-   click **Switch to this size**. Confirm it looks right within the 15-second
-   keep/revert prompt.
-3. Click **Save this size as my stretched res**.
-4. With **Valorant closed**, click **Set Windowed Fullscreen + Fill**. This writes
+2. Under **Create a resolution**, type your stretched size (e.g. `1440` × `1080`) and
+   click **Create resolution**. It's test-applied within the 15-second keep/revert
+   prompt, then added to the **RESOLUTIONS** list (and remembered between launches).
+3. With **Valorant closed**, click **Set Windowed Fullscreen + Fill**. This writes
    the correct keys and marks the file read-only so Valorant can't revert it.
    Click **Check current settings** to confirm it reads "Windowed Fullscreen, Fill".
 
 **Every match**
-- Loading a match resets you to native, so once you're fully loaded in, click
-  **Switch to my stretched res**. **Reset to native** puts it back.
-- Alternatively, click a tile in the **RESOLUTIONS** list to select it (it highlights
-  but doesn't switch yet), then apply it with the **Switch to selected** button. The
-  selection is remembered between launches.
+- Loading a match resets you to native. Click your resolution in the **RESOLUTIONS**
+  list to select it (it highlights but doesn't switch yet), then click
+  **Apply resolution**. **Reset to native** puts it back.
 - Prefer keyboard shortcuts? Open the menu (top-left ☰) → **Set hotkeys** and assign
-  a single key or a combination (e.g. `F2`, or `Ctrl + Alt + S`) to **Switch to
-  selected resolution** and **Reset to native**. Hotkeys are global, so they work
-  even while Valorant has focus - no alt-tab needed.
+  a single key or a combination (e.g. `F2`, or `Ctrl + Alt + S`) to **Apply
+  resolution** and **Reset to native**. Hotkeys are global, so they work even while
+  Valorant has focus - no alt-tab needed.
 
 **When you want to change Valorant video settings normally again**
 - Click **Unlock config** first, or the game won't be able to save changes.
@@ -51,7 +48,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 The **☰** menu (top-left) has:
 - **FAQ** - opens a side panel with expandable common questions and the safety model.
-- **Set hotkeys** - assign keys to *Switch to selected resolution* and *Reset to native*.
+- **Set hotkeys** - assign keys to *Apply resolution* and *Reset to native*.
 - **Open on GitHub** - the project home page.
 
 ## Safety notes

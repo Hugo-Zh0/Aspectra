@@ -71,17 +71,7 @@
         </Border>
 
         <!-- Resolutions -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="RESOLUTIONS  (click one to select)"
-                       Style="{StaticResource SectionHead}" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Content="Switch to selected" Style="{StaticResource AccentButton}"
-                    Padding="12,6" Margin="0,0,0,8" Click="ApplySelected_Click"
-                    ToolTip="Switch to the highlighted resolution above."/>
-        </Grid>
+        <TextBlock Grid.Row="2" Text="RESOLUTIONS  (click one to select)" Style="{StaticResource SectionHead}"/>
         <Border Grid.Row="3" Background="{StaticResource Panel}" CornerRadius="12"
                 BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" Padding="14">
             <ScrollViewer x:Name="ResScroll" VerticalScrollBarVisibility="Hidden"
@@ -91,9 +81,18 @@
             </ScrollViewer>
         </Border>
 
-        <!-- Custom size + saved stretched res -->
-        <StackPanel Grid.Row="4" Margin="0,16,0,0">
-            <TextBlock Text="ENTER A CUSTOM SIZE" Style="{StaticResource SectionHead}"/>
+        <!-- Apply controls (under the list) + create a resolution -->
+        <StackPanel Grid.Row="4" Margin="0,14,0,0">
+            <WrapPanel>
+                <Button Content="Apply resolution" Style="{StaticResource AccentButton}"
+                        Margin="0,0,8,8" Click="ApplySelected_Click"
+                        ToolTip="Switch to the resolution selected in the list above."/>
+                <Button Content="Reset to native" Style="{StaticResource PillButton}"
+                        Margin="0,0,0,8" Click="RestoreNative_Click"
+                        ToolTip="Go back to your monitor's normal (native) resolution."/>
+            </WrapPanel>
+
+            <TextBlock Text="CREATE A RESOLUTION" Style="{StaticResource SectionHead}" Margin="2,10,0,8"/>
             <WrapPanel>
                 <TextBox x:Name="WidthBox"  Style="{StaticResource Field}" Margin="0,0,8,8"
                          ToolTip="Width in pixels, e.g. 1440"/>
@@ -101,25 +100,9 @@
                            VerticalAlignment="Center" Margin="0,0,8,8"/>
                 <TextBox x:Name="HeightBox" Style="{StaticResource Field}" Margin="0,0,8,8"
                          ToolTip="Height in pixels, e.g. 1080"/>
-                <Button Content="Switch to this size" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,8" Click="ApplyCustom_Click"
-                        ToolTip="Change the screen to the width × height typed here (with a 15-second safety revert)."/>
-                <Button Content="Reset to native" Style="{StaticResource PillButton}"
-                        Margin="0,0,0,8" Click="RestoreNative_Click"
-                        ToolTip="Go back to your monitor's normal (native) resolution."/>
-            </WrapPanel>
-
-            <TextBlock Text="MY STRETCHED RES" Style="{StaticResource SectionHead}" Margin="2,12,0,8"/>
-            <WrapPanel>
-                <Button Content="Save this size as my stretched res" Style="{StaticResource PillButton}"
-                        Margin="0,0,8,0" Click="SaveStretch_Click"
-                        ToolTip="Remember the custom size typed above as your stretched resolution."/>
-                <Button Content="Switch to my stretched res" Style="{StaticResource PillButton}"
-                        Margin="0,0,10,0" Click="ApplyStretch_Click"
-                        ToolTip="Change the screen to your saved stretched resolution."/>
-                <TextBlock x:Name="StretchInfo" Text="No stretched res saved yet."
-                           Foreground="{StaticResource Muted}" FontSize="12"
-                           VerticalAlignment="Center"/>
+                <Button Content="Create resolution" Style="{StaticResource PillButton}"
+                        Margin="0,0,0,8" Click="CreateResolution_Click"
+                        ToolTip="Add this width × height to the list above so you can select and apply it."/>
             </WrapPanel>
         </StackPanel>
 
@@ -211,12 +194,12 @@
                         <Expander Style="{StaticResource FaqExpander}"
                                   Header="How do the hotkeys work?">
                             <TextBlock Style="{StaticResource FaqA}"
-                                       Text="Click a tile in the RESOLUTIONS list to select it (it highlights but doesn't switch yet). Apply it with the 'Switch to selected' button, or bind a hotkey: open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Switch to selected resolution' and 'Reset to native'. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
+                                       Text="Click a tile in the RESOLUTIONS list to select it (it highlights but doesn't switch yet). Apply it with the 'Apply resolution' button, or bind a hotkey: open the menu (top-left) then Set hotkeys, and assign a single key or a combination to 'Apply resolution' and 'Reset to native'. Hotkeys are global, so they work even while Valorant has focus - handy because loading a match resets you to native."/>
                         </Expander>
                         <Expander Style="{StaticResource FaqExpander}"
-                                  Header="A custom resolution says it isn't accepted. What now?">
+                                  Header="How do I add my own resolution?">
                             <TextBlock Style="{StaticResource FaqA}"
-                                       Text="Try 'Disable all monitors', then apply the mode again - that usually gets stretched modes accepted without any driver-side creation. Aspectra doesn't create custom modes from scratch (that would mean risky EDID overrides); it only applies modes the driver will accept."/>
+                                       Text="Under 'Create a resolution', type the width and height and click 'Create resolution'. It's added to the list above so you can select it and click 'Apply resolution'. If your driver won't accept it yet, try 'Disable all monitors' first, then apply. Aspectra doesn't force custom modes via risky EDID overrides - it only applies sizes the driver will accept."/>
                         </Expander>
                     </StackPanel>
                 </ScrollViewer>
