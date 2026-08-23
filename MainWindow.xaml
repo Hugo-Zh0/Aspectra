@@ -94,12 +94,12 @@
 
             <TextBlock Text="CREATE A RESOLUTION" Style="{StaticResource SectionHead}" Margin="2,10,0,8"/>
             <WrapPanel>
-                <TextBox x:Name="WidthBox"  Style="{StaticResource Field}" Margin="0,0,8,8"
-                         ToolTip="Width in pixels, e.g. 1440"/>
+                <TextBox x:Name="WidthBox"  Style="{StaticResource Field}" Width="64" MinWidth="0"
+                         Margin="0,0,8,8" MaxLength="5" ToolTip="Width in pixels, e.g. 1440"/>
                 <TextBlock Text="×" Foreground="{StaticResource Muted}" FontSize="15"
                            VerticalAlignment="Center" Margin="0,0,8,8"/>
-                <TextBox x:Name="HeightBox" Style="{StaticResource Field}" Margin="0,0,8,8"
-                         ToolTip="Height in pixels, e.g. 1080"/>
+                <TextBox x:Name="HeightBox" Style="{StaticResource Field}" Width="64" MinWidth="0"
+                         Margin="0,0,8,8" MaxLength="5" ToolTip="Height in pixels, e.g. 1080"/>
                 <Button Content="Create resolution" Style="{StaticResource PillButton}"
                         Margin="0,0,0,8" Click="CreateResolution_Click"
                         ToolTip="Add this width × height to the list above so you can select and apply it."/>

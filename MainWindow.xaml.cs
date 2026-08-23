@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using Aspectra.Services;
@@ -27,6 +28,10 @@ namespace Aspectra
         private DisplayMode? _selectedMode;
         private Button? _selectedButton;
 
+        // Smooth-scroll state for the resolution list.
+        private double _scrollTarget;
+        private bool _scrollAnimating;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -48,6 +53,10 @@ namespace Aspectra
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
+
+            // Gentle fade-in on launch.
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+
             _hotkeys = new HotkeyService(this);
             var failures = ReloadHotkeys();
             if (failures.Count > 0)
@@ -94,15 +103,44 @@ namespace Aspectra
 
         private void CloseFaq_Click(object sender, RoutedEventArgs e) => SetFaqOpen(false);
 
-        // Show/hide the FAQ side panel, widening the window to make room for it.
+        // Show/hide the FAQ side panel, smoothly widening the window to make room.
         private void SetFaqOpen(bool open)
         {
             if (open == _faqOpen) return;
             _faqOpen = open;
 
-            FaqPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            if (WindowState == WindowState.Normal)
-                Width += open ? FaqPanelExtraWidth : -FaqPanelExtraWidth;
+            double target = WindowState == WindowState.Normal
+                ? ActualWidth + (open ? FaqPanelExtraWidth : -FaqPanelExtraWidth)
+                : ActualWidth;
+
+            if (open)
+            {
+                FaqPanel.Visibility = Visibility.Visible;
+                FaqPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            }
+            else
+            {
+                var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(160));
+                fade.Completed += (_, __) => FaqPanel.Visibility = Visibility.Collapsed;
+                FaqPanel.BeginAnimation(OpacityProperty, fade);
+            }
+
+            AnimateWidth(target);
+        }
+
+        // Animate the window width, then release the property so the user can still resize.
+        private void AnimateWidth(double to)
+        {
+            var anim = new DoubleAnimation(ActualWidth, to, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            anim.Completed += (_, __) =>
+            {
+                BeginAnimation(WidthProperty, null);
+                Width = to;
+            };
+            BeginAnimation(WidthProperty, anim);
         }
 
         private void OpenGitHub_Click(object sender, RoutedEventArgs e)
@@ -232,8 +270,9 @@ namespace Aspectra
                     break;
 
                 case Compatibility.NotCurrentlySupported:
-                    AddCustom(w, h, $"Added {w} × {h} to the list, but your driver won't accept it yet - " +
-                                    "try 'Disable all monitors' first, then 'Apply resolution'.");
+                    // Can't be created now, so don't add it to the list.
+                    SetStatus($"Can't create {w} × {h} yet - your driver won't accept it. " +
+                              "Try 'Disable all monitors' first, then Create resolution again.");
                     break;
 
                 case Compatibility.ExceedsPanelLimits:
@@ -356,10 +395,22 @@ namespace Aspectra
             catch { CurrentResText.Text = "-"; }
         }
 
-        // Scroll the resolution list on hover, without needing to click into it first.
+        // Smoothly animate the resolution list on wheel scroll (also works on hover,
+        // without clicking in first). Rapid ticks accumulate onto the last target.
         private void ResScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            ResScroll.ScrollToVerticalOffset(ResScroll.VerticalOffset - e.Delta);
+            double from = ResScroll.VerticalOffset;
+            double baseOffset = _scrollAnimating ? _scrollTarget : from;
+            double target = Math.Max(0, Math.Min(ResScroll.ScrollableHeight, baseOffset - e.Delta));
+            _scrollTarget = target;
+            _scrollAnimating = true;
+
+            var anim = new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            anim.Completed += (_, __) => _scrollAnimating = false;
+            ResScroll.BeginAnimation(ScrollAnimationBehavior.VerticalOffsetProperty, anim);
             e.Handled = true;
         }
 
