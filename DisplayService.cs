@@ -9,7 +9,7 @@ namespace Aspectra.Services
     public readonly record struct DisplayMode(int Width, int Height, int RefreshHz)
     {
         public override string ToString() =>
-            RefreshHz > 0 ? $"{Width} x {Height} @ {RefreshHz}Hz" : $"{Width} x {Height}";
+            RefreshHz > 0 ? $"{Width} × {Height} @ {RefreshHz}Hz" : $"{Width} × {Height}";
     }
 
     /// <summary>Outcome of an attempt to change resolution.</summary>
@@ -59,15 +59,6 @@ namespace Aspectra.Services
                 .OrderByDescending(m => m.Width).ThenByDescending(m => m.Height)
                 .ToList();
         }
-
-        /// <summary>Highest refresh rate the driver reports for a given width×height, or 0 if none.</summary>
-        public int HighestRefreshFor(int width, int height) =>
-            EnumerateRaw().Where(m => m.Width == width && m.Height == height)
-                          .Select(m => m.RefreshHz).DefaultIfEmpty(0).Max();
-
-        /// <summary>True if the driver already knows this width×height (any refresh).</summary>
-        public bool ResolutionExists(int width, int height) =>
-            EnumerateRaw().Any(m => m.Width == width && m.Height == height);
 
         /// <summary>
         /// Apply a resolution. If refreshHz is 0, the highest available refresh for

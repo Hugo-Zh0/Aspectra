@@ -1,12 +1,12 @@
 # Aspectra
 
 A small Windows GUI for switching resolution and setting up Valorant stretched
-resolution in one place. Built with C# / WPF (.NET 8).
+resolution in one place. Built with C# / WPF (.NET 10).
 
 ## Build & run
 
-Requirements: the [.NET SDK 8.0+ (or 10.0)](https://dotnet.microsoft.com/download).
-VS Code users also want the **C# Dev Kit** extension.
+Requirements: the [.NET SDK 10](https://dotnet.microsoft.com/download) (the project
+targets `net10.0-windows`). VS Code users also want the **C# Dev Kit** extension.
 
 ```powershell
 cd Aspectra
@@ -27,14 +27,14 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
    panel's EDID limit so the GPU accepts stretched modes.
 2. Enter your stretched size (e.g. `1440` × `1080`) and **Apply custom**. Confirm
    it looks right within the 15-second keep/revert prompt.
-3. **Save as my stretched res** - binds it to the F2 hotkey.
+3. **Save as my stretched res**.
 4. With **Valorant closed**, click **Set Windowed Fullscreen + Fill**. This writes
    the correct keys and marks the file read-only so Valorant can't revert it.
    Click **Verify** to confirm it reads "Windowed Fullscreen, Fill".
 
 **Every match**
-- Loading a match resets you to native, so once you're fully loaded in, press
-  **F2** to apply your stretched res. **F3** restores native. No alt-tab needed.
+- Loading a match resets you to native, so once you're fully loaded in, click
+  **Apply stretched res**. **Restore native** puts it back.
 
 **When you want to change Valorant video settings normally again**
 - Click **Unlock config** first, or the game won't be able to save changes.
@@ -58,7 +58,6 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | `ValorantLauncher.cs` | Launch Valorant via the Riot client |
 | `MonitorService.cs` | Enable/disable monitors (elevated PowerShell) |
 | `GpuService.cs` | Detect GPU vendor |
-| `HotkeyService.cs` | Global F2/F3 hotkeys |
 | `SettingsService.cs` | Persisted settings (%APPDATA%\Aspectra) |
 | `KeepChangesDialog.*` | 15-second keep/revert dialog |
 | `MainWindow.*`, `App.*` | UI |

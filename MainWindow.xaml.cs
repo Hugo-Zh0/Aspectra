@@ -77,15 +77,15 @@ namespace Aspectra
                     ApplyWithAutoRevert(w, h, refresh);
                     break;
 
-                case Compatibility.NeedsCreation:
-                    // The persistent-creation engine is the next module. Until it
-                    // lands, the monitor-disable path usually gets there safely.
-                    SetStatus($"{verdict.Message}  Next: the in-app creator will register this for you. " +
-                              "For now, try 'Disable all monitors' then apply - that often works with no creation at all.");
+                case Compatibility.NotCurrentlySupported:
+                    // The monitor-disable trick lifts the panel's EDID limit and usually
+                    // gets a stretched mode accepted without any driver-side creation.
+                    SetStatus($"{verdict.Message}  Try 'Disable all monitors' then apply - " +
+                              "that often makes stretched modes work.");
                     break;
 
                 case Compatibility.ExceedsPanelLimits:
-                    SetStatus($"Won't create - {verdict.Message}");
+                    SetStatus($"Won't apply - {verdict.Message}");
                     break;
 
                 default:

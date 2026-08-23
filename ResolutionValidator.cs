@@ -4,22 +4,21 @@ namespace Aspectra.Services
 {
     public enum Compatibility
     {
-        DirectlySupported,   // driver already accepts it - apply now, no creation needed
-        NeedsCreation,       // not yet available, but the timing looks sane to create
-        ExceedsPanelLimits,  // asks more bandwidth than the display plausibly handles - refuse
-        Invalid              // nonsense input
+        DirectlySupported,     // driver already accepts it - apply now
+        NotCurrentlySupported, // driver rejects it now, but it's within a plausible envelope
+        ExceedsPanelLimits,    // asks more bandwidth than the display plausibly handles - refuse
+        Invalid                // nonsense input
     }
 
-    public readonly record struct ValidationResult(
-        Compatibility Result, string Message, double EstPixelClockMHz);
+    public readonly record struct ValidationResult(Compatibility Result, string Message);
 
     /// <summary>
-    /// Decides whether a requested resolution is safe before anything is created.
+    /// Decides whether a requested resolution is safe to apply.
     ///
     /// Primary check: ask the driver directly via CDS_TEST (DisplayService.CanApply).
-    /// If it says yes, the mode needs no creation at all - just apply it.
+    /// If it says yes, just apply it.
     ///
-    /// Secondary check (for modes the driver doesn't yet expose): a rough pixel-clock
+    /// Secondary check (for modes the driver doesn't currently accept): a rough pixel-clock
     /// estimate compared against what the display already drives at native. This is a
     /// deliberately conservative guard, not a precise timing - the real safety backstop
     /// is still the 15-second auto-revert once a mode is actually applied.
@@ -36,7 +35,7 @@ namespace Aspectra.Services
                 width > 15360 || height > 8640 || refreshHz > 500)
             {
                 return new(Compatibility.Invalid,
-                    "That width, height or refresh rate is outside a sensible range.", 0);
+                    "That width, height or refresh rate is outside a sensible range.");
             }
 
             double est = EstimatePixelClockMHz(width, height, refreshHz);
@@ -45,8 +44,7 @@ namespace Aspectra.Services
             if (_display.CanApply(width, height, refreshHz))
             {
                 return new(Compatibility.DirectlySupported,
-                    $"{width}×{height} @ {refreshHz}Hz is accepted by your driver - no creation needed, applying now.",
-                    est);
+                    $"{width}×{height} @ {refreshHz}Hz is accepted by your driver - applying now.");
             }
 
             // 2) Bandwidth sanity: compare against what the panel already drives at native.
@@ -58,14 +56,12 @@ namespace Aspectra.Services
             if (nativeClock > 0 && est > ceiling)
             {
                 return new(Compatibility.ExceedsPanelLimits,
-                    $"it needs roughly {est:F0}MHz of pixel bandwidth, but your display normally tops out near {nativeClock:F0}MHz. Too likely to produce no signal, so it won't be created.",
-                    est);
+                    $"it needs roughly {est:F0}MHz of pixel bandwidth, but your display normally tops out near {nativeClock:F0}MHz. Too likely to produce no signal, so it won't be applied.");
             }
 
-            // 3) Not directly supported, but within a plausible envelope -> safe to create.
-            return new(Compatibility.NeedsCreation,
-                $"{width}×{height} @ {refreshHz}Hz isn't exposed by your driver yet (estimated {est:F1}MHz, within range).",
-                est);
+            // 3) Driver rejects it now, but it's within a plausible bandwidth envelope.
+            return new(Compatibility.NotCurrentlySupported,
+                $"{width}×{height} @ {refreshHz}Hz isn't accepted by your driver right now (estimated {est:F1}MHz, within range).");
         }
 
         /// <summary>
